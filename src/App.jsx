@@ -18,7 +18,7 @@ const DEFAULT_ITEMS = [
   "Mic peaks from yelling",
   "Poor form on push ups",
   'Asks a question and says "be honest"',
-  '"Rats"',
+  '"mentions rat/rats"',
   "Messkey slander",
   "Gets mad at a LO train",
   '"GET BANNED"',
@@ -50,6 +50,9 @@ const DEFAULT_ITEMS = [
   "Furry denial",
   "LOcationphobia (NY..LU..etc)",
   "Celebrates a retired T3",
+  "prOblEm",
+  "Lola is flirting...",
+
 ].join("\n");
 
 const DEFAULT_ITEMS_LIST = DEFAULT_ITEMS.split("\n")
