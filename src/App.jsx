@@ -9,6 +9,14 @@ const FREE_SPACE_ID = "__FREE_SPACE__";
 const DEFAULT_TITLE = "Yoshi's Stream Bingo";
 const DEFAULT_FREE_SPACE = "yelling at petters";
 
+const TAIL_PROMPTS = [
+  "Slayer brings a tail",
+  "Doesn't notice a tail for 30min +",
+  "Checks for tails when there are none",
+  "Completely misses tails when walking by them",
+];
+const TAIL_PROMPTS_SET = new Set(TAIL_PROMPTS);
+
 const DEFAULT_ITEMS = [
   '"SCREW YOU"',
   "Slayer brings a tail",
@@ -52,7 +60,6 @@ const DEFAULT_ITEMS = [
   "Celebrates a retired T3",
   "prOblEm",
   "Lola is flirting...",
-
 ].join("\n");
 
 const DEFAULT_ITEMS_LIST = DEFAULT_ITEMS.split("\n")
@@ -571,6 +578,12 @@ export default function App() {
   const currentYoshi = YOSHI_PALETTE[yoshiColorIdx] || YOSHI_PALETTE[0];
   const items = parsedItems;
 
+  const activeTailCount = useMemo(
+    () => items.filter((item) => TAIL_PROMPTS_SET.has(item)).length,
+    [items]
+  );
+  const areTailsExcluded = activeTailCount === 0;
+
   const totalSquares = gridSize * gridSize;
   const neededItems = useFreeSpace ? totalSquares - 1 : totalSquares;
 
@@ -730,6 +743,31 @@ export default function App() {
     setLastSelectedSquare(null);
   };
 
+  const handleToggleTailPrompts = () => {
+    if (areTailsExcluded) {
+      const missing = TAIL_PROMPTS.filter((p) => !items.includes(p));
+      if (missing.length > 0) {
+        setRawList((prev) =>
+          prev.trim()
+            ? `${prev.trim()}\n${missing.join("\n")}`
+            : missing.join("\n")
+        );
+      }
+    } else {
+      const updated = items.filter((item) => !TAIL_PROMPTS_SET.has(item));
+      setRawList(updated.join("\n"));
+      setMarkedIds((prev) =>
+        prev.filter(
+          (id) =>
+            !TAIL_PROMPTS.some((t) => id === t || id.startsWith(`${t}__dup_`))
+        )
+      );
+      setLastSelectedSquare((prev) =>
+        prev && TAIL_PROMPTS_SET.has(prev.text) ? null : prev
+      );
+    }
+  };
+
   const handleRemoveSinglePrompt = (promptToRemove) => {
     const updated = items.filter((item) => item !== promptToRemove);
     setRawList(updated.join("\n"));
@@ -855,13 +893,13 @@ export default function App() {
           </div>
         </header>
 
-        {/* Yoshi Color Picker Bar */}
+        {/* Yoshi Color Picker & Quick Filter Bar */}
         {activeTab === "play" && (
           <div className="flex items-center justify-between flex-wrap gap-2 bg-white/85 backdrop-blur border-2 border-emerald-800 px-3 sm:px-4 py-2 rounded-2xl shadow-sm">
-            <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-900">
-              Egg Color:
-            </span>
             <div className="flex items-center gap-2 sm:gap-2.5">
+              <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+                Egg Color:
+              </span>
               {YOSHI_PALETTE.map((yoshi, idx) => (
                 <button
                   key={yoshi.name}
@@ -877,6 +915,25 @@ export default function App() {
                 />
               ))}
             </div>
+
+            <button
+              type="button"
+              onClick={handleToggleTailPrompts}
+              title={
+                areTailsExcluded
+                  ? "Add the 4 tail-related prompts back to the pool"
+                  : "Remove the 4 tail-related prompts from the pool"
+              }
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold border-2 transition-all touch-manipulation ${
+                areTailsExcluded
+                  ? "bg-amber-300 text-amber-950 border-amber-800 shadow-[0_2px_0_0_#78350f]"
+                  : "bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-800"
+              }`}
+            >
+              {areTailsExcluded
+                ? "🦎 No Tails: ON"
+                : `🦎 Hide Tails (${activeTailCount})`}
+            </button>
           </div>
         )}
 
@@ -1071,6 +1128,16 @@ export default function App() {
                   className="w-5 h-5 sm:w-4 sm:h-4 rounded border-emerald-800 text-emerald-600 focus:ring-lime-400"
                 />
                 Include Center Free Space
+              </label>
+
+              <label className="flex items-center gap-2.5 text-sm font-bold text-emerald-900 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={areTailsExcluded}
+                  onChange={handleToggleTailPrompts}
+                  className="w-5 h-5 sm:w-4 sm:h-4 rounded border-emerald-800 text-emerald-600 focus:ring-lime-400"
+                />
+                Exclude tail-related prompts ({TAIL_PROMPTS.length})
               </label>
 
               <label className="flex items-center gap-2.5 text-sm font-bold text-emerald-900 cursor-pointer">
